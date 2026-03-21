@@ -160,8 +160,7 @@ Save favorite stocks
 
 Login system (later)
 
-## 🌐 Live Demo
-https://your-username.github.io/nepse-analizer/
+## 🌐 Live Demhttps://regminabaraj343.github.io/Nepse-analizer/NEPSE-Analyzer.html
 
 ## 📊 Tech Stack
 - HTML
