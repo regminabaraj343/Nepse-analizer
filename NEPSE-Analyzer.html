@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEPSE Analyzer">
+<meta name="theme-color" content="#080d1a">
+<title>NEPSE Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#080d1a;--card:#0f172a;--border:#1e293b;
+    --green:#10b981;--red:#ef4444;--yellow:#f59e0b;
+    --blue:#3b82f6;--purple:#8b5cf6;--text:#f1f5f9;--muted:#64748b;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans Devanagari',sans-serif;max-width:480px;margin:0 auto;min-height:100vh;overflow-x:hidden}
+  .mono{font-family:'Space Mono',monospace}
+  button{font-family:'Noto Sans Devanagari',sans-serif;cursor:pointer}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#0f2744,#080d1a);padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;display:flex;justify-content:space-between;align-items:center}
+  .header-left .title{font-size:17px;font-weight:800;letter-spacing:.5px;font-family:'Space Mono',monospace}
+  .header-left .sub{font-size:10px;color:var(--muted);margin-top:2px}
+  .nepse-badge{background:#052e16;border:1px solid var(--green);padding:6px 10px;border-radius:8px;text-align:right}
+  .nepse-badge .val{font-size:13px;font-weight:bold;color:var(--green);font-family:'Space Mono',monospace}
+  .nepse-badge .chg{font-size:10px;color:var(--green)}
+
+  /* SELECTORS */
+  .sector-bar{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 6px;scrollbar-width:none;background:var(--card);border-bottom:1px solid var(--border)}
+  .sector-bar::-webkit-scrollbar{display:none}
+  .sector-btn{padding:5px 12px;border-radius:20px;border:none;white-space:nowrap;font-size:11px;cursor:pointer;transition:all .2s;font-family:'Noto Sans Devanagari',sans-serif}
+  .sector-btn.active{background:var(--blue);color:white;font-weight:700}
+  .sector-btn.inactive{background:var(--border);color:var(--muted)}
+  .stock-select{width:100%;padding:9px 10px;background:var(--border);color:var(--text);border:none;font-size:13px;outline:none;font-family:'Noto Sans Devanagari',sans-serif}
+
+  /* PRICE CARD */
+  .price-card{margin:12px;padding:14px;background:var(--card);border-radius:14px;border:1px solid var(--border)}
+  .price-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+  .price-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .price-val{font-size:26px;font-weight:800;font-family:'Space Mono',monospace}
+  .price-chg{font-size:13px;font-weight:600;margin-top:2px;font-family:'Space Mono',monospace}
+  .signal-badge{padding:10px 16px;border-radius:12px;text-align:center}
+  .signal-badge .sig-text{font-size:18px;font-weight:900;font-family:'Space Mono',monospace}
+  .signal-badge .sig-str{font-size:11px;color:var(--muted);margin-top:4px}
+  .ohlv{display:flex;gap:6px}
+  .ohlv-item{flex:1;text-align:center;padding:6px 4px;background:var(--border);border-radius:8px}
+  .ohlv-label{font-size:10px;color:var(--muted)}
+  .ohlv-val{font-size:11px;font-weight:bold;font-family:'Space Mono',monospace}
+  .smart-alert{margin-top:10px;padding:8px 10px;background:#451a03;border:1px solid var(--yellow);border-radius:8px;display:flex;align-items:center;gap:8px}
+  .smart-alert .sa-icon{font-size:20px}
+  .sa-title{font-size:12px;font-weight:bold;color:var(--yellow)}
+  .sa-sub{font-size:11px;color:var(--muted)}
+
+  /* CHART */
+  .chart-tabs{display:flex;gap:5px;margin-bottom:10px;padding:0 12px}
+  .chart-tab{flex:1;padding:6px 2px;font-size:10px;border-radius:8px;border:none;cursor:pointer;font-family:'Noto Sans Devanagari',sans-serif;transition:all .2s}
+  .chart-tab.active{background:var(--blue);color:white;font-weight:bold}
+  .chart-tab.inactive{background:var(--border);color:var(--muted)}
+  .chart-box{background:var(--card);border-radius:12px;padding:10px 4px 4px 4px;margin:0 12px 12px;border:1px solid var(--border);position:relative}
+  .chart-title{display:flex;justify-content:space-between;align-items:center;padding:0 8px;margin-bottom:8px}
+  .chart-title .ct-label{font-size:11px;font-weight:700}
+  .chart-title .ct-val{font-size:11px;font-weight:bold;font-family:'Space Mono',monospace}
+  canvas{display:block}
+
+  /* INDICATORS TABLE */
+  .ind-table{background:var(--card);border-radius:12px;padding:14px;margin:0 12px 12px;border:1px solid var(--border)}
+  .ind-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:10px}
+  .ind-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+  .ind-row:last-child{border-bottom:none}
+  .ind-name{font-size:12px;color:var(--muted)}
+  .ind-right{display:flex;align-items:center;gap:8px}
+  .ind-num{font-size:11px;font-family:'Space Mono',monospace}
+  .ind-status{font-size:11px;font-weight:600}
+
+  /* MARKET TAB */
+  .market-section{padding:0 12px}
+  .section-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;margin:14px 0 8px}
+  .market-row{padding:10px 12px;margin-bottom:6px;background:var(--card);border-radius:10px;border:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:border-color .2s}
+  .market-row:active{border-color:var(--blue)}
+  .mr-left .mr-sym{font-size:13px;font-weight:bold;font-family:'Space Mono',monospace}
+  .mr-left .mr-name{font-size:11px;color:var(--muted);margin-top:2px}
+  .mr-right{text-align:right}
+  .mr-price{font-size:13px;font-weight:bold;font-family:'Space Mono',monospace}
+  .mr-chg{font-size:11px;margin-top:2px;font-family:'Space Mono',monospace}
+
+  /* SIGNAL TAB */
+  .signal-hero{padding:18px;border-radius:14px;margin:0 12px 12px;text-align:center}
+  .sh-signal{font-size:36px;font-weight:900;font-family:'Space Mono',monospace}
+  .sh-stock{font-size:13px;color:var(--muted);margin-top:4px}
+  .sh-str{display:inline-block;padding:4px 14px;border-radius:20px;font-size:12px;background:#ffffff20;margin-top:8px}
+  .trade-box{background:var(--card);border-radius:12px;padding:14px;margin:0 12px 12px;border:1px solid var(--border)}
+  .trade-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+  .trade-row:last-child{border-bottom:none}
+  .trade-label{font-size:12px}
+  .trade-val{font-size:14px;font-weight:bold;font-family:'Space Mono',monospace}
+  .reasons-box{background:var(--card);border-radius:12px;padding:14px;margin:0 12px 12px;border:1px solid var(--border)}
+  .reason-row{padding:8px 0;font-size:12px;border-bottom:1px solid var(--border);display:flex;gap:8px;line-height:1.5}
+  .reason-row:last-child{border-bottom:none}
+  .disclaimer{padding:12px;background:#1c1008;border-radius:10px;margin:0 12px 12px;border:1px solid #92400e}
+  .disc-title{font-size:11px;font-weight:bold;color:var(--yellow);margin-bottom:4px}
+  .disc-text{font-size:10px;color:var(--muted);line-height:1.6}
+
+  /* AI TAB */
+  .ai-box{background:var(--card);border-radius:12px;padding:14px;margin:0 12px 12px;border:1px solid var(--border)}
+  .ai-btn{width:100%;padding:13px;border-radius:10px;border:none;font-size:13px;font-weight:bold;color:white;background:linear-gradient(135deg,#1d4ed8,#7c3aed);transition:all .2s;font-family:'Noto Sans Devanagari',sans-serif;margin-top:14px}
+  .ai-btn:disabled{background:var(--border);cursor:not-allowed}
+  .ai-loading{text-align:center;padding:40px 20px;color:var(--muted)}
+  .ai-result{font-size:12px;line-height:1.9;color:var(--text);white-space:pre-wrap;margin-top:12px}
+  .ai-empty{text-align:center;padding:50px 20px;color:var(--muted)}
+
+  /* BOTTOM NAV */
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100}
+  .nav-btn{flex:1;padding:10px 4px 8px;border:none;cursor:pointer;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;border-top:2px solid transparent;transition:all .2s;font-family:'Noto Sans Devanagari',sans-serif}
+  .nav-btn.active{color:var(--blue);border-top-color:var(--blue)}
+  .nav-icon{font-size:20px}
+  .nav-label{font-size:9px;font-weight:600}
+  .content{padding-bottom:72px}
+
+  /* PROGRESS BAR */
+  .prog-bar{height:6px;border-radius:3px;background:var(--border);margin-top:8px;overflow:hidden}
+  .prog-fill{height:100%;border-radius:3px;transition:width .5s}
+
+  /* ANIMATIONS */
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  .pulsing{animation:pulse 1.5s infinite}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .fade-in{animation:fadeIn .3s ease}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="title">📈 NEPSE Analyzer</div>
+    <div class="sub">Smart Trading Assistant • Demo</div>
+  </div>
+  <div class="nepse-badge">
+    <div class="val" id="nepse-val">2,234.56</div>
+    <div class="chg" id="nepse-chg">▲ +12.34 (+0.56%)</div>
+  </div>
+</div>
+
+<!-- SECTOR BAR -->
+<div class="sector-bar" id="sector-bar"></div>
+<select id="stock-select" class="stock-select"></select>
+
+<!-- PRICE CARD -->
+<div class="price-card" id="price-card"></div>
+
+<!-- CONTENT -->
+<div class="content" id="main-content"></div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('market')" id="nav-market">
+    <span class="nav-icon">🏪</span><span class="nav-label">बजार</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('analysis')" id="nav-analysis">
+    <span class="nav-icon">📊</span><span class="nav-label">Analysis</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('signal')" id="nav-signal">
+    <span class="nav-icon">🎯</span><span class="nav-label">Signal</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('ai')" id="nav-ai">
+    <span class="nav-icon">🤖</span><span class="nav-label">AI</span>
+  </button>
+</div>
+
+<script>
+// ===== DATA =====
+const SECTORS = {
+  "🏦 बैंकिङ": [
+    {symbol:"NABIL",name:"Nabil Bank",price:1245,ltp:1267},
+    {symbol:"NIMB",name:"NIC Asia Bank",price:892,ltp:876},
+    {symbol:"GBIME",name:"Global IME Bank",price:456,ltp:461},
+    {symbol:"KBL",name:"Kumari Bank",price:387,ltp:392},
+    {symbol:"SANIMA",name:"Sanima Bank",price:512,ltp:498},
+    {symbol:"ADBL",name:"Agri Dev. Bank",price:698,ltp:712},
+  ],
+  "⚡ जलविद्युत": [
+    {symbol:"NHPC",name:"Nepal Hydro Power",price:87,ltp:91},
+    {symbol:"UPPER",name:"Upper Tamakoshi",price:312,ltp:305},
+    {symbol:"RURU",name:"Ruru Hydro Power",price:145,ltp:149},
+    {symbol:"API",name:"Api Power",price:289,ltp:294},
+    {symbol:"CHCL",name:"Chilime Hydro",price:567,ltp:578},
+  ],
+  "🛡️ बीमा": [
+    {symbol:"NLIC",name:"Nepal Life Insurance",price:2340,ltp:2389},
+    {symbol:"LICN",name:"Life Insurance Corp.",price:1890,ltp:1856},
+    {symbol:"NICL",name:"National Insurance",price:1456,ltp:1478},
+    {symbol:"SGIC",name:"Sagarmatha Insurance",price:1234,ltp:1198},
+  ],
+  "💰 फाइनान्स": [
+    {symbol:"CFCL",name:"Capital Finance",price:156,ltp:161},
+    {symbol:"GMFIL",name:"Goodwill Finance",price:287,ltp:279},
+    {symbol:"MFIL",name:"Manjushree Finance",price:198,ltp:204},
+  ],
+  "🏭 उत्पादन": [
+    {symbol:"HDL",name:"Himalayan Distillery",price:2890,ltp:2934},
+    {symbol:"SHIVM",name:"Shivam Cement",price:198,ltp:193},
+    {symbol:"NFIL",name:"Nepal Flour Mills",price:1456,ltp:1489},
+  ],
+};
+
+// ===== STATE =====
+let currentTab = "market";
+let currentSector = Object.keys(SECTORS)[0];
+let currentStock = Object.values(SECTORS)[0][0];
+let rawData = [], indicators = {}, signal = null;
+let chartType = "price";
+let aiText = "", aiLoading = false;
+let chartCanvas = null, ctx = null;
+
+// ===== GENERATE DATA =====
+function generateData(basePrice, days=60) {
+  const data = [];
+  let price = basePrice * 0.88;
+  const now = new Date();
+  for (let i = days; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    const change = (Math.random() - 0.479) * 0.022;
+    const open = price;
+    price = Math.max(price * (1 + change), 1);
+    const close = price;
+    const high = Math.max(open,close)*(1+Math.random()*0.009);
+    const low = Math.min(open,close)*(1-Math.random()*0.009);
+    const isSpike = Math.random()<0.05;
+    const volume = Math.floor((Math.random()*40000+15000)*(isSpike?3.5:1));
+    const mo = d.toLocaleString('en',{month:'short'});
+    data.push({date:`${mo} ${d.getDate()}`,open:+open.toFixed(2),high:+high.toFixed(2),low:+low.toFixed(2),close:+close.toFixed(2),volume});
+  }
+  return data;
+}
+
+function calcEMA(closes, period) {
+  const k=2/(period+1), ema=new Array(closes.length).fill(null);
+  let sum=0;
+  for(let i=0;i<closes.length;i++){
+    if(i<period-1){sum+=closes[i];continue;}
+    if(i===period-1){sum+=closes[i];ema[i]=+(sum/period).toFixed(2);}
+    else ema[i]=+((closes[i]-ema[i-1])*k+ema[i-1]).toFixed(2);
+  }
+  return ema;
+}
+
+function calcRSI(closes, period=14) {
+  const rsi=new Array(closes.length).fill(null);
+  for(let i=period;i<closes.length;i++){
+    let g=0,l=0;
+    for(let j=i-period+1;j<=i;j++){const d=closes[j]-closes[j-1];if(d>0)g+=d;else l-=d;}
+    const rs=g/(l||0.001);
+    rsi[i]=+(100-100/(1+rs)).toFixed(1);
+  }
+  return rsi;
+}
+
+function calcBB(closes,period=20,mult=2){
+  const upper=[],mid=[],lower=[];
+  for(let i=0;i<closes.length;i++){
+    if(i<period-1){upper.push(null);mid.push(null);lower.push(null);continue;}
+    const sl=closes.slice(i-period+1,i+1);
+    const mean=sl.reduce((a,b)=>a+b,0)/period;
+    const std=Math.sqrt(sl.reduce((a,b)=>a+(b-mean)**2,0)/period);
+    upper.push(+(mean+mult*std).toFixed(2));mid.push(+mean.toFixed(2));lower.push(+(mean-mult*std).toFixed(2));
+  }
+  return{upper,mid,lower};
+}
+
+function calcMACD(closes){
+  const e12=calcEMA(closes,12),e26=calcEMA(closes,26);
+  return e12.map((v,i)=>v!==null&&e26[i]!==null?+(v-e26[i]).toFixed(2):null);
+}
+
+function calcVolMA(volumes,period=20){
+  return volumes.map((_,i)=>{if(i<period)return null;return Math.round(volumes.slice(i-period,i).reduce((a,b)=>a+b,0)/period);});
+}
+
+function generateSignal(data,rsi,macd,ema20,ema50,bb,volMA){
+  const n=data.length-1;if(n<5)return null;
+  let bull=0,bear=0;const reasons=[];
+  const lr=rsi[n],lm=macd[n],pm=macd[n-1];
+  const close=data[n].close,e20=ema20[n],e50=ema50[n];
+  const bbu=bb.upper[n],bbl=bb.lower[n];
+  const vol=data[n].volume,vma=volMA[n];
+
+  if(lr!==null){if(lr<32){bull+=3;reasons.push("RSI Oversold (<32) — Buy Signal 🟢");}else if(lr>68){bear+=3;reasons.push("RSI Overbought (>68) — Sell Signal 🔴");}else if(lr>50)bull+=1;else bear+=1;}
+  if(lm!==null&&pm!==null){if(lm>0&&pm<=0){bull+=3;reasons.push("MACD Bullish Crossover 🟢");}else if(lm<0&&pm>=0){bear+=3;reasons.push("MACD Bearish Crossover 🔴");}else if(lm>0)bull+=1;else bear+=1;}
+  if(e20){close>e20?bull++:bear++;}
+  if(e20&&e50){if(e20>e50){bull+=2;reasons.push("EMA20 > EMA50 — Uptrend 🟢");}else{bear+=2;reasons.push("EMA20 < EMA50 — Downtrend 🔴");}}
+  if(bbl&&close<bbl){bull+=2;reasons.push("Price below BB Lower — Reversal likely 🟢");}else if(bbu&&close>bbu){bear+=2;reasons.push("Price above BB Upper — Pullback likely 🔴");}
+
+  const volRatio=vma?vol/vma:1;
+  const smartMoney=volRatio>2;
+  if(smartMoney){bull>bear?reasons.push(`Smart Money Buying! Volume ${volRatio.toFixed(1)}x avg ⚠️`):reasons.push(`Smart Money Selling! Volume ${volRatio.toFixed(1)}x avg ⚠️`);bull>bear?(bull+=2):(bear+=2);}
+
+  const total=bull+bear||1;
+  const strength=Math.round((Math.max(bull,bear)/total)*100);
+  const isBull=bull>=bear;
+  const atr=data.slice(-14).reduce((a,d)=>a+(d.high-d.low),0)/14;
+  const entry=close;
+  const sl=isBull?+(close-2*atr).toFixed(2):+(close+2*atr).toFixed(2);
+  const t1=isBull?+(close+2*atr).toFixed(2):+(close-2*atr).toFixed(2);
+  const t2=isBull?+(close+4*atr).toFixed(2):+(close-4*atr).toFixed(2);
+  const rr=+(Math.abs(t1-entry)/Math.abs(sl-entry||0.01)).toFixed(2);
+  return{signal:isBull?"BUY":"SELL",strength,entry,sl,t1,t2,reasons:reasons.slice(0,5),rsi:lr,macd:lm,volRatio:+volRatio.toFixed(2),smartMoney,rr,bull,bear};
+}
+
+// ===== INIT STOCK =====
+function loadStock(stock) {
+  currentStock = stock;
+  rawData = generateData(stock.price, 60);
+  const closes = rawData.map(d=>d.close);
+  const volumes = rawData.map(d=>d.volume);
+  const ema20 = calcEMA(closes,20), ema50 = calcEMA(closes,50);
+  const rsi = calcRSI(closes), macd = calcMACD(closes);
+  const bb = calcBB(closes), volMA = calcVolMA(volumes);
+  indicators = {ema20,ema50,rsi,macd,bb,volMA};
+  signal = generateSignal(rawData,rsi,macd,ema20,ema50,bb,volMA);
+  aiText = ""; aiLoading = false;
+  renderPriceCard();
+  renderContent();
+}
+
+// ===== RENDER SECTOR BAR =====
+function renderSectorBar() {
+  const bar = document.getElementById('sector-bar');
+  bar.innerHTML = Object.keys(SECTORS).map(s=>`
+    <button class="sector-btn ${s===currentSector?'active':'inactive'}" onclick="selectSector('${s}')">${s}</button>
+  `).join('');
+}
+
+function selectSector(s) {
+  currentSector = s;
+  renderSectorBar();
+  renderStockSelect();
+  loadStock(SECTORS[s][0]);
+}
+
+// ===== RENDER STOCK SELECT =====
+function renderStockSelect() {
+  const sel = document.getElementById('stock-select');
+  sel.innerHTML = SECTORS[currentSector].map(s=>`<option value="${s.symbol}">${s.symbol} — ${s.name}</option>`).join('');
+  sel.onchange = e => {
+    const found = SECTORS[currentSector].find(x=>x.symbol===e.target.value);
+    if(found) loadStock(found);
+  };
+}
+
+// ===== RENDER PRICE CARD =====
+function renderPriceCard() {
+  if(!rawData.length) return;
+  const last = rawData[rawData.length-1];
+  const prev = rawData[rawData.length-2];
+  const change = last && prev ? last.close - prev.close : 0;
+  const pct = prev ? (change/prev.close*100).toFixed(2) : "0.00";
+  const isUp = change >= 0;
+  const sig = signal;
+
+  document.getElementById('price-card').innerHTML = `
+    <div class="price-top">
+      <div>
+        <div class="price-label">${currentStock.symbol} • ${currentStock.name}</div>
+        <div class="price-val">Rs. ${last.close.toFixed(2)}</div>
+        <div class="price-chg" style="color:${isUp?'var(--green)':'var(--red)'}">${isUp?'▲':'▼'} ${Math.abs(change).toFixed(2)} (${isUp?'+':''}${pct}%)</div>
+      </div>
+      ${sig?`
+      <div class="signal-badge" style="background:${sig.signal==='BUY'?'#052e16':'#450a0a'};border:2px solid ${sig.signal==='BUY'?'var(--green)':'var(--red)'}">
+        <div class="sig-text" style="color:${sig.signal==='BUY'?'var(--green)':'var(--red)'}">${sig.signal==='BUY'?'📈 BUY':'📉 SELL'}</div>
+        <div class="sig-str">${sig.strength}% strength</div>
+      </div>`:''}
+    </div>
+    <div class="ohlv">
+      <div class="ohlv-item"><div class="ohlv-label">H</div><div class="ohlv-val" style="color:var(--green)">${last.high.toFixed(0)}</div></div>
+      <div class="ohlv-item"><div class="ohlv-label">L</div><div class="ohlv-val" style="color:var(--red)">${last.low.toFixed(0)}</div></div>
+      <div class="ohlv-item"><div class="ohlv-label">O</div><div class="ohlv-val" style="color:var(--blue)">${last.open.toFixed(0)}</div></div>
+      <div class="ohlv-item"><div class="ohlv-label">Vol</div><div class="ohlv-val" style="color:var(--yellow)">${(last.volume/1000).toFixed(1)}K</div></div>
+    </div>
+    ${sig?.smartMoney?`
+    <div class="smart-alert">
+      <span class="sa-icon">⚠️</span>
+      <div><div class="sa-title">Smart Money Alert!</div><div class="sa-sub">Volume ${sig.volRatio}x औसत — ठूला खेलाडीहरू सक्रिय!</div></div>
+    </div>`:''}
+  `;
+}
+
+// ===== DRAW CHART =====
+function drawChart() {
+  const canvas = document.getElementById('main-chart');
+  if(!canvas) return;
+  const c = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const slice = rawData.slice(-40);
+  const ind_slice = {
+    ema20: indicators.ema20?.slice(-40),
+    ema50: indicators.ema50?.slice(-40),
+    rsi: indicators.rsi?.slice(-40),
+    macd: indicators.macd?.slice(-40),
+    volMA: indicators.volMA?.slice(-40),
+    bbU: indicators.bb?.upper?.slice(-40),
+    bbL: indicators.bb?.lower?.slice(-40),
+  };
+
+  c.clearRect(0,0,W,H);
+  const pad = {t:10,r:55,b:30,l:10};
+  const cW = W-pad.l-pad.r, cH = H-pad.t-pad.b;
+
+  // grid
+  c.strokeStyle='#1e293b'; c.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=pad.t+cH*(i/4);c.beginPath();c.moveTo(pad.l,y);c.lineTo(W-pad.r,y);c.stroke();}
+
+  const barW = cW/slice.length;
+
+  if(chartType==='price'){
+    const closes=slice.map(d=>d.close);
+    const allVals=[...closes,...ind_slice.bbU.filter(v=>v),...ind_slice.bbL.filter(v=>v)];
+    const mn=Math.min(...allVals)*0.998, mx=Math.max(...allVals)*1.002;
+    const scY=v=>pad.t+cH*(1-(v-mn)/(mx-mn));
+
+    // BB fill
+    c.beginPath();
+    let started=false;
+    for(let i=0;i<slice.length;i++){if(!ind_slice.bbU[i])continue;if(!started){c.moveTo(pad.l+i*barW+barW/2,scY(ind_slice.bbU[i]));started=true;}else c.lineTo(pad.l+i*barW+barW/2,scY(ind_slice.bbU[i]));}
+    for(let i=slice.length-1;i>=0;i--){if(!ind_slice.bbL[i])continue;c.lineTo(pad.l+i*barW+barW/2,scY(ind_slice.bbL[i]));}
+    c.closePath();c.fillStyle='rgba(110,231,183,0.06)';c.fill();
+
+    // BB lines
+    ['bbU','bbL'].forEach(k=>{
+      c.beginPath();let s=false;
+      for(let i=0;i<slice.length;i++){if(!ind_slice[k][i])continue;if(!s){c.moveTo(pad.l+i*barW+barW/2,scY(ind_slice[k][i]));s=true;}else c.lineTo(pad.l+i*barW+barW/2,scY(ind_slice[k][i]));}
+      c.strokeStyle='rgba(110,231,183,0.4)';c.lineWidth=1;c.setLineDash([4,3]);c.stroke();c.setLineDash([]);
+    });
+
+    // Area fill
+    c.beginPath();
+    c.moveTo(pad.l,scY(closes[0]));
+    closes.forEach((v,i)=>c.lineTo(pad.l+i*barW+barW/2,scY(v)));
+    c.lineTo(pad.l+(slice.length-1)*barW+barW/2,pad.t+cH);c.lineTo(pad.l,pad.t+cH);c.closePath();
+    c.fillStyle='rgba(59,130,246,0.12)';c.fill();
+
+    // Price line
+    c.beginPath();
+    closes.forEach((v,i)=>{i===0?c.moveTo(pad.l+i*barW+barW/2,scY(v)):c.lineTo(pad.l+i*barW+barW/2,scY(v));});
+    c.strokeStyle='#3b82f6';c.lineWidth=2;c.stroke();
+
+    // EMA lines
+    const emaStyles=[['ema20','#60a5fa',1.5],['ema50','#f59e0b',1.5]];
+    emaStyles.forEach(([k,color,lw])=>{
+      c.beginPath();let s=false;
+      for(let i=0;i<slice.length;i++){if(!ind_slice[k][i])continue;if(!s){c.moveTo(pad.l+i*barW+barW/2,scY(ind_slice[k][i]));s=true;}else c.lineTo(pad.l+i*barW+barW/2,scY(ind_slice[k][i]));}
+      c.strokeStyle=color;c.lineWidth=lw;c.setLineDash([5,3]);c.stroke();c.setLineDash([]);
+    });
+
+    // Y labels
+    c.fillStyle='#64748b';c.font='10px Space Mono,monospace';c.textAlign='left';
+    for(let i=0;i<=4;i++){const v=mn+(mx-mn)*(1-i/4);c.fillText(v.toFixed(0),W-pad.r+4,pad.t+cH*(i/4)+4);}
+
+  } else if(chartType==='rsi'){
+    const vals=ind_slice.rsi.filter(v=>v);
+    const mn=0,mx=100;
+    const scY=v=>pad.t+cH*(1-(v-mn)/(mx-mn));
+
+    // Zones
+    c.fillStyle='rgba(239,68,68,0.08)';c.fillRect(pad.l,scY(100),cW,scY(70)-scY(100));
+    c.fillStyle='rgba(16,185,129,0.08)';c.fillRect(pad.l,scY(30),cW,scY(0)-scY(30));
+
+    // Reference lines
+    [70,50,30].forEach((v,i)=>{
+      c.beginPath();c.moveTo(pad.l,scY(v));c.lineTo(W-pad.r,scY(v));
+      c.strokeStyle=i===0?'rgba(239,68,68,0.5)':i===2?'rgba(16,185,129,0.5)':'rgba(100,116,139,0.3)';
+      c.lineWidth=1;c.setLineDash([4,3]);c.stroke();c.setLineDash([]);
+      c.fillStyle=i===0?'#ef4444':i===2?'#10b981':'#64748b';c.font='9px Space Mono,monospace';c.textAlign='left';
+      c.fillText(v,W-pad.r+4,scY(v)+4);
+    });
+
+    // RSI line
+    c.beginPath();let s=false;
+    for(let i=0;i<slice.length;i++){if(!ind_slice.rsi[i])continue;if(!s){c.moveTo(pad.l+i*barW+barW/2,scY(ind_slice.rsi[i]));s=true;}else c.lineTo(pad.l+i*barW+barW/2,scY(ind_slice.rsi[i]));}
+    c.strokeStyle='#8b5cf6';c.lineWidth=2;c.stroke();
+
+  } else if(chartType==='macd'){
+    const vals=ind_slice.macd.filter(v=>v!==null);
+    const mn=Math.min(...vals)*1.2,mx=Math.max(...vals)*1.2;
+    const scY=v=>pad.t+cH*(1-(v-mn)/(mx-mn));
+    const zero=scY(0);
+
+    // Zero line
+    c.beginPath();c.moveTo(pad.l,zero);c.lineTo(W-pad.r,zero);c.strokeStyle='rgba(100,116,139,0.4)';c.lineWidth=1;c.stroke();
+
+    // Bars
+    for(let i=0;i<slice.length;i++){
+      const v=ind_slice.macd[i];if(v===null)continue;
+      const x=pad.l+i*barW+2,w=Math.max(barW-4,1);
+      const y=v>=0?scY(v):zero,h=Math.abs(scY(v)-zero);
+      c.fillStyle=v>=0?'rgba(59,130,246,0.8)':'rgba(239,68,68,0.8)';
+      c.fillRect(x,y,w,h);
+    }
+    c.fillStyle='#64748b';c.font='9px Space Mono,monospace';c.textAlign='left';
+    for(let i=0;i<=4;i++){const v=mn+(mx-mn)*(1-i/4);c.fillText(v.toFixed(1),W-pad.r+4,pad.t+cH*(i/4)+4);}
+
+  } else if(chartType==='volume'){
+    const vols=slice.map(d=>d.volume);
+    const mx=Math.max(...vols)*1.1;
+    const scY=v=>pad.t+cH*(1-v/mx);
+
+    // Bars
+    for(let i=0;i<slice.length;i++){
+      const v=vols[i];
+      const avg=ind_slice.volMA[i];
+      const isSpike=avg&&v>avg*2;
+      c.fillStyle=isSpike?'rgba(245,158,11,0.8)':'rgba(59,130,246,0.6)';
+      c.fillRect(pad.l+i*barW+1,scY(v),Math.max(barW-2,1),cH-(scY(v)-pad.t));
+    }
+    // Volume MA line
+    c.beginPath();let s=false;
+    for(let i=0;i<slice.length;i++){if(!ind_slice.volMA[i])continue;if(!s){c.moveTo(pad.l+i*barW+barW/2,scY(ind_slice.volMA[i]));s=true;}else c.lineTo(pad.l+i*barW+barW/2,scY(ind_slice.volMA[i]));}
+    c.strokeStyle='#f59e0b';c.lineWidth=2;c.stroke();
+    c.fillStyle='#64748b';c.font='9px Space Mono,monospace';c.textAlign='left';
+    for(let i=0;i<=3;i++){const v=mx*(1-i/3);c.fillText((v/1000).toFixed(0)+'K',W-pad.r+4,pad.t+cH*(i/3)+4);}
+  }
+
+  // X labels (dates)
+  c.fillStyle='#64748b';c.font='9px Space Mono,monospace';c.textAlign='center';
+  const step=Math.ceil(slice.length/5);
+  for(let i=0;i<slice.length;i+=step){
+    c.fillText(slice[i].date,pad.l+i*barW+barW/2,H-5);
+  }
+}
+
+// ===== RENDER CONTENT =====
+function renderContent() {
+  const main = document.getElementById('main-content');
+
+  if(currentTab==='market') {
+    let html = '<div class="market-section">';
+    html += '<div class="section-title">SECTOR OVERVIEW</div>';
+    Object.entries(SECTORS).forEach(([sec,stocks])=>{
+      const avg=stocks.reduce((a,s)=>a+(s.ltp-s.price)/s.price*100,0)/stocks.length;
+      const up=avg>=0;
+      html+=`<div class="market-row" onclick="selectSectorAndAnalyze('${sec}')">
+        <div class="mr-left"><div class="mr-sym">${sec}</div><div class="mr-name">${stocks.length} stocks</div></div>
+        <div class="mr-right"><div class="mr-chg" style="color:${up?'var(--green)':'var(--red)'}">${up?'▲':'▼'} ${Math.abs(avg).toFixed(2)}%</div><div class="mr-name">avg change</div></div>
+      </div>`;
+    });
+    html+=`<div class="section-title">${currentSector} STOCKS</div>`;
+    SECTORS[currentSector].forEach(s=>{
+      const chg=((s.ltp-s.price)/s.price*100);const up=chg>=0;
+      html+=`<div class="market-row" onclick="loadAndSwitch('${s.symbol}')">
+        <div class="mr-left"><div class="mr-sym">${s.symbol}</div><div class="mr-name">${s.name}</div></div>
+        <div class="mr-right"><div class="mr-price">Rs. ${s.ltp}</div><div class="mr-chg" style="color:${up?'var(--green)':'var(--red)'}">${up?'▲':'▼'} ${Math.abs(chg).toFixed(2)}%</div></div>
+      </div>`;
+    });
+    html+='</div>';
+    main.innerHTML=html;
+  }
+
+  else if(currentTab==='analysis') {
+    const sig=signal;
+    const last=rawData[rawData.length-1];
+    main.innerHTML=`
+      <div style="padding:0 12px;margin-bottom:10px">
+        <div style="display:flex;gap:5px">
+          ${[['price','📈 Price'],['rsi','RSI'],['macd','MACD'],['volume','📊 Volume']].map(([k,l])=>`
+            <button class="chart-tab ${chartType===k?'active':'inactive'}" onclick="switchChart('${k}')">${l}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">
+          <span class="ct-label">${chartType.toUpperCase()} Chart — ${currentStock.symbol}</span>
+          <span class="ct-val" style="color:${chartType==='rsi'?(sig?.rsi<32?'var(--green)':sig?.rsi>68?'var(--red)':'var(--text)'):(chartType==='macd'?(sig?.macd>0?'var(--green)':'var(--red)'):'var(--text)')}">
+            ${chartType==='rsi'?`RSI: ${sig?.rsi||'-'}`:chartType==='macd'?`MACD: ${sig?.macd||'-'}`:chartType==='volume'?`Vol: ${sig?.volRatio||1}x avg`:`Rs. ${last?.close.toFixed(2)||'-'}`}
+          </span>
+        </div>
+        <canvas id="main-chart" width="440" height="200" style="width:100%;height:200px"></canvas>
+        <div style="font-size:10px;color:var(--muted);padding:6px 8px">
+          ${chartType==='price'?'<span style="color:#3b82f6">━</span> Price &nbsp;<span style="color:#60a5fa">╌</span> EMA20 &nbsp;<span style="color:#f59e0b">╌</span> EMA50 &nbsp;<span style="color:#6ee7b7">╌</span> BB Bands':
+            chartType==='rsi'?'<span style="color:var(--green)">━ <30 Buy Zone</span> &nbsp; <span style="color:var(--red)">━ >70 Sell Zone</span>':
+            chartType==='macd'?'<span style="color:var(--blue)">▩ Positive (Bullish)</span> &nbsp; <span style="color:var(--red)">▩ Negative (Bearish)</span>':
+            '<span style="color:var(--blue)">▩ Volume</span> &nbsp; <span style="color:var(--yellow)">━ MA20</span> &nbsp; <span style="color:var(--yellow)">⚠️ Spike = Smart Money</span>'}
+        </div>
+      </div>
+      <div class="ind-table">
+        <div class="ind-title">INDICATORS SUMMARY</div>
+        ${sig?[
+          ['RSI (14)',sig.rsi,sig.rsi<32?'Oversold 🟢':sig.rsi>68?'Overbought 🔴':'Neutral ⚪',sig.rsi<32?'var(--green)':sig.rsi>68?'var(--red)':'var(--muted)'],
+          ['MACD',sig.macd,sig.macd>0?'Bullish 🟢':'Bearish 🔴',sig.macd>0?'var(--green)':'var(--red)'],
+          ['Volume',`${sig.volRatio}x avg`,sig.smartMoney?'Smart Money ⚠️':'Normal ⚪',sig.smartMoney?'var(--yellow)':'var(--muted)'],
+          ['Signal',`${sig.bull}🟢 ${sig.bear}🔴`,sig.signal,sig.signal==='BUY'?'var(--green)':'var(--red)'],
+        ].map(([n,v,s,c])=>`
+          <div class="ind-row">
+            <span class="ind-name">${n}</span>
+            <div class="ind-right"><span class="ind-num">${v}</span><span class="ind-status" style="color:${c}">${s}</span></div>
+          </div>`).join(''):'<div style="color:var(--muted);font-size:12px">Loading...</div>'}
+      </div>
+    `;
+    // Draw chart after DOM update
+    setTimeout(()=>drawChart(),50);
+  }
+
+  else if(currentTab==='signal') {
+    const sig=signal;
+    if(!sig){main.innerHTML='<div style="text-align:center;padding:50px;color:var(--muted)">Stock छान्नुहोस्...</div>';return;}
+    main.innerHTML=`
+      <div class="signal-hero" style="background:${sig.signal==='BUY'?'linear-gradient(135deg,#052e16,#065f46)':'linear-gradient(135deg,#450a0a,#7f1d1d)'};border:2px solid ${sig.signal==='BUY'?'var(--green)':'var(--red)'}">
+        <div class="sh-signal" style="color:${sig.signal==='BUY'?'var(--green)':'var(--red)'}">${sig.signal==='BUY'?'📈 BUY':'📉 SELL'}</div>
+        <div class="sh-stock">${currentStock.symbol} — ${currentStock.name}</div>
+        <span class="sh-str" style="color:${sig.strength>65?'var(--green)':'var(--yellow)'}">Signal Strength: ${sig.strength}%</span>
+      </div>
+      <div class="trade-box">
+        <div class="ind-title">TRADE PLAN</div>
+        ${[
+          ['🎯 Entry Price',`Rs. ${sig.entry}`,'var(--blue)'],
+          ['🛑 Stop Loss',`Rs. ${sig.sl}`,'var(--red)'],
+          ['🎯 Target 1 (Conservative)',`Rs. ${sig.t1}`,'var(--green)'],
+          ['🚀 Target 2 (Aggressive)',`Rs. ${sig.t2}`,'#34d399'],
+          ['⚖️ Risk:Reward Ratio',`1 : ${sig.rr}`,sig.rr>=2?'var(--green)':'var(--yellow)'],
+        ].map(([l,v,c])=>`
+          <div class="trade-row"><span class="trade-label">${l}</span><span class="trade-val" style="color:${c}">${v}</span></div>`).join('')}
+      </div>
+      <div class="reasons-box">
+        <div class="ind-title">SIGNAL REASONS</div>
+        ${sig.reasons.map(r=>`<div class="reason-row"><span>${sig.signal==='BUY'?'🟢':'🔴'}</span><span>${r}</span></div>`).join('')}
+      </div>
+      <div class="disclaimer">
+        <div class="disc-title">⚠️ महत्त्वपूर्ण Disclaimer</div>
+        <div class="disc-text">यो signal केवल educational र informational purpose को लागि हो। NEPSE मा लगानी गर्नुअघि आफ्नो SEBON registered financial advisor सँग सल्लाह गर्नुहोस्। Market मा loss हुन सक्छ — आफूले afford गर्न सक्ने रकम मात्र लगाउनुहोस्।</div>
+      </div>
+    `;
+  }
+
+  else if(currentTab==='ai') {
+    main.innerHTML=`
+      <div class="ai-box">
+        <div style="font-size:15px;font-weight:bold;margin-bottom:6px">🤖 AI Expert विश्लेषण</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6">${currentStock.symbol} को सबै Technical Indicators को आधारमा Claude AI ले नेपालीमा विस्तृत विश्लेषण दिनेछ।</div>
+        <button class="ai-btn" id="ai-btn" onclick="getAI()" ${aiLoading?'disabled':''}>
+          ${aiLoading?'⏳ AI विश्लेषण गर्दैछ...':'🔍 '+currentStock.symbol+' को AI Analysis गर्नुहोस्'}
+        </button>
+        ${aiLoading?`<div class="ai-loading"><div style="font-size:40px;margin-bottom:12px" class="pulsing">🧠</div><div style="font-size:13px">NEPSE Expert AI सोच्दैछ...</div><div style="font-size:11px;margin-top:6px">RSI, MACD, Volume, Smart Money सबैको analysis...</div></div>`:''}
+        ${aiText?`<div class="ai-result fade-in">${aiText}</div>`:''}
+        ${!aiText&&!aiLoading?`<div class="ai-empty"><div style="font-size:50px;margin-bottom:14px">🧠</div><div style="font-size:13px;font-weight:bold">AI Expert तयार छ!</div><div style="font-size:11px;margin-top:6px;line-height:1.6">माथिको button थिचेर<br>नेपालीमा Expert Analysis पाउनुहोस्</div></div>`:''}
+      </div>
+    `;
+  }
+}
+
+// ===== AI ANALYSIS =====
+async function getAI() {
+  if(!signal||aiLoading) return;
+  aiLoading=true; aiText='';
+  renderContent();
+  const sig=signal, last=rawData[rawData.length-1];
+  const isUp=(last.close-rawData[rawData.length-2].close)>=0;
+  const pct=((last.close-rawData[rawData.length-2].close)/rawData[rawData.length-2].close*100).toFixed(2);
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1000,
+        messages:[{role:"user",content:`तपाईं NEPSE (नेपाल स्टक एक्सचेन्ज) का एक सिनियर विशेषज्ञ विश्लेषक हुनुहुन्छ।
+
+स्टक: ${currentStock.symbol} — ${currentStock.name}
+Sector: ${currentSector}
+LTP: Rs. ${last.close.toFixed(2)} (${isUp?'+':''}${pct}%)
+Signal: ${sig.signal} | Strength: ${sig.strength}%
+RSI: ${sig.rsi} | MACD: ${sig.macd}
+Volume: ${sig.volRatio}x Average ${sig.smartMoney?'⚠️ SMART MONEY DETECTED!':''}
+Bullish Indicators: ${sig.bull} | Bearish Indicators: ${sig.bear}
+Entry: Rs. ${sig.entry} | Stop Loss: Rs. ${sig.sl}
+Target 1: Rs. ${sig.t1} | Target 2: Rs. ${sig.t2}
+Risk:Reward: 1:${sig.rr}
+
+कृपया नेपालीमा संक्षिप्त तर उपयोगी विश्लेषण दिनुहोस्:
+📊 Technical अवस्था
+💡 Trade Recommendation
+🎯 Entry/Exit Strategy
+⚠️ Risk Warning
+🚨 Disclaimer (educational purpose मात्र)`}]
+      })
+    });
+    const data=await res.json();
+    aiText=data.content?.[0]?.text||'विश्लेषण उपलब्ध छैन।';
+  } catch(e) {
+    aiText='❌ विश्लेषण गर्न सकिएन। Internet connection जाँच्नुहोस् र पुनः प्रयास गर्नुहोस्।';
+  }
+  aiLoading=false;
+  renderContent();
+}
+
+// ===== NAVIGATION =====
+function switchTab(tab) {
+  currentTab=tab;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-'+tab)?.classList.add('active');
+  renderContent();
+}
+
+function switchChart(type) {
+  chartType=type;
+  renderContent();
+}
+
+function selectSectorAndAnalyze(sec) {
+  currentSector=sec;
+  loadStock(SECTORS[sec][0]);
+  renderSectorBar();
+  renderStockSelect();
+  switchTab('analysis');
+}
+
+function loadAndSwitch(symbol) {
+  const found=SECTORS[currentSector].find(x=>x.symbol===symbol);
+  if(found){loadStock(found);document.getElementById('stock-select').value=symbol;switchTab('analysis');}
+}
+
+// ===== INIT =====
+renderSectorBar();
+renderStockSelect();
+loadStock(currentStock);
+switchTab('market');
+</script>
+</body>
+</html>
