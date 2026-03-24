@@ -12,7 +12,33 @@ Uploaded image
 
 🔹 1. README थप (अति important)
 तिम्रो screenshot मा “Add a README” देखिएको छ — यहीबाट सुरु गर।
+async function loadLive(){
+  try{
+    let res = await fetch("https://nepse-data-api.vercel.app/api/todaysprice");
+    let data = await res.json();
 
+    stocks = data.slice(0,10).map(d=>{
+      let prices = [d.open, d.min, d.max, d.close];
+
+      return {
+        name: d.symbol,
+        price: d.close,
+        prevPrice: d.open,
+        ma: calculateMA(prices),
+        volume: d.volume,
+        avgVolume: d.volume*0.8,
+        rsi: calculateRSI(prices),
+        resistance: d.max,
+        support: d.min
+      };
+    });
+
+    runAI();
+
+  }catch(e){
+    alert("Live data failed ❌");
+  }
+}
 README मा लेख:
 
 Project के हो (NEPSE analyzer)
